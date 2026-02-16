@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+
+<style id="webmakerstyle">
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    min-height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden;
+}
+.hidden { display: none !important; }
+
+/* Animation Chuyển cảnh & Rung lắc */
+.fade-out { opacity: 0; transform: scale(0.9); transition: 0.6s; }
+.fade-in { animation: fadeIn 0.6s forwards; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+@keyframes shake {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(15deg); }
+    50% { transform: rotate(-15deg); }
+    75% { transform: rotate(10deg); }
+    100% { transform: rotate(0deg); }
+}
+.shaking { animation: shake 0.2s infinite; font-size: 80px; }
+
+/* Box Style */
+.login-box, .window-box, .modal-card {
+    background: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(255,255,255,0.5);
+    border-radius: 20px;
+}
+.login-box { padding: 40px; width: 350px; text-align: center; }
+.tabs-container { display: flex; gap: 20px; width: 90vw; max-width: 1000px; }
+.window-box { flex: 1; aspect-ratio: 16 / 10; position: relative; }
+.window-content { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; }
+
+/* MODAL STYLE */
+.modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    display: flex; justify-content: center; align-items: center; z-index: 100;
+}
+.modal-card {
+    width: 90%; max-width: 500px; padding: 30px; text-align: center;
+    animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes popIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.header { font-weight: bold; color: #444; margin-bottom: 10px; }
+#lucky-number { font-size: 5rem; font-weight: 800; color: #e74c3c; margin: 10px 0; }
+#que-title { font-size: 2rem; font-weight: bold; color: #d35400; margin-bottom: 10px; }
+.wish-container { padding: 15px; background: rgba(255,255,255,0.3); border-radius: 10px; margin: 15px 0; text-align: justify; line-height: 1.6; }
+
+/* Buttons */
+.btn-action, .btn-confirm, .submit-btn { cursor: pointer; border: none; font-weight: bold; transition: 0.3s; padding: 12px 25px; border-radius: 50px; }
+.btn-red { background: #ff4d4d; color: #fff; }
+.btn-gold { background: #f1c40f; color: #333; }
+.btn-confirm { background: #333; color: white; width: 100%; }
+.input-field { margin-bottom: 15px; text-align: left; }
+.input-field input { width: 100%; padding: 10px; border-radius: 8px; border: none; margin-top: 5px; }
+
+/* --- TƯƠNG THÍCH ĐIỆN THOẠI (RESPONSIVE) --- */
+@media (max-width: 768px) {
+    /* 1. Cho phép các Tabs xếp chồng lên nhau theo chiều dọc */
+    .tabs-container {
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+        padding: 10px;
+    }
+
+    /* 2. Điều chỉnh kích thước cửa sổ trên mobile */
+    .window-box {
+        width: 100%;
+        max-width: 450px; /* Không quá to trên màn hình dọc */
+        aspect-ratio: 16 / 10; /* Giữ nguyên tỉ lệ vàng */
+    }
+
+    /* 3. Thu nhỏ chữ để không bị tràn */
+    #lucky-number {
+        font-size: 3.5rem; /* Giảm từ 5rem xuống */
+    }
+
+    #que-title {
+        font-size: 1.5rem;
+    }
+
+    .modal-card {
+        width: 95%;
+        padding: 20px;
+    }
+
+    /* 4. Tối ưu khung đăng nhập */
+    .login-box {
+        width: 90%;
+        padding: 25px;
+    }
+
+    /* 5. Cải thiện trải nghiệm cuộn cho câu chúc dài */
+    .wish-container {
+        max-height: 150px;
+        overflow-y: auto;
+        font-size: 0.9rem;
+    }
+}
+
+/* Tối ưu cho điện thoại rất nhỏ (iPhone SE, v.v.) */
+@media (max-width: 380px) {
+    .window-content h2 {
+        font-size: 1.1rem;
+    }
+    .btn-action {
+        padding: 8px 15px;
+        font-size: 0.85rem;
+    }
+}
+</style>
+</head>
+<body>
+<main id="app-container">
+    <div id="login-stage">
+        <div class="login-box">
+            <h2 class="title">Thông Tin Thành Viên</h2>
+            <form id="user-form">
+                <div class="input-field">
+                    <label>Họ và Tên</label>
+                    <input type="text" id="user-name" placeholder="Nhập tên của bạn" required>
+                </div>
+                <div class="input-field">
+                    <label>Ngày tháng năm sinh</label>
+                    <input type="date" id="user-dob" required>
+                </div>
+                <button type="submit" class="submit-btn">Xác nhận</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="feature-stage" class="hidden">
+        <div class="tabs-container">
+            <div class="window-box ratio-16-10">
+                <div class="window-content">
+                    <div class="icon">🧧</div>
+                    <h2>Lì Xì Vận May</h2>
+                    <button onclick="openLixiModal()" class="btn-action btn-red">Mở Lì Xì</button>
+                </div>
+            </div>
+            <div class="window-box ratio-16-10">
+                <div class="window-content">
+                    <div class="icon">⛩️</div>
+                    <h2>Gieo Quẻ</h2>
+                    <button onclick="openQueModal()" class="btn-action btn-gold">Gieo Quẻ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="lixi-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-body">
+                <div class="header">🧧 VẬN MAY 🧧</div>
+                <div id="lucky-number">0</div>
+                <div class="wish-container"><p id="lucky-wish"></p></div>
+                <button onclick="closeModal('lixi-modal')" class="btn-confirm">Nhận lộc</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="que-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div class="modal-body">
+                <div class="header">⛩️ QUẺ THĂM ⛩️</div>
+                <div id="que-animation" class="que-icon">🏮</div>
+                <div id="que-result-box" class="hidden">
+                    <div id="que-title"></div>
+                    <div class="wish-container"><p id="que-desc"></p></div>
+                </div>
+                <button id="que-close-btn" onclick="closeModal('que-modal')" class="btn-confirm hidden">Tạ lễ</button>
+            </div>
+        </div>
+    </div>
+</main>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script>// --- KHO KẾT QUẢ TỔNG HỢP ---
+const DATABASE_RIENG = {
+    "nguyễn thế anh": {
+        luckyScore: 100,
+        wish: "Chào Anh! Năm mới vạn sự như ý, cung hỷ phát tài. Chúc bạn sức khỏe dồi dào, mọi dự định và ước mơ trong năm nay đều trở thành hiện thực, công việc hanh thông, tiền bạc rủng rỉnh.",
+        que: { t: "ĐẠI CÁT", d: "Quẻ dành riêng cho bạn: Mọi dự án sắp tới đều thắng lớn, quý nhân phù trợ khắp nơi. Vận trình rực rỡ!" }
+    },
+    "phạm thùy trang": {
+        luckyScore: 99,
+        wish: "Gửi Trang ngốc! Chúc ông năm mới ngày càng xinh đẹp, công việc thuận lợi và gia đình khỏe mạnh. Mong ông luôn giữ được sự hoạt bát, đáng yêu hiện có .",
+        que: { t: "THƯỢNG CÁT", d: "Tình duyên nở rộ, tài lộc dồi dào. Ông chỉ cần mỉm cười là vạn sự tự nhiên tốt đẹp." }
+    },
+    "nguyễn thế tài": {
+        luckyScore: 100,
+        wish: "Chúc cậu em trai năm mới học hành tinh thông, sức khỏe dẻo dai và gặp nhiều may mắn. Mong em sẽ trưởng thành hơn, gặt hái được nhiều thành công.",
+        que: { t: "ĐẠI CÁT", d: "Học vấn tinh thông, công danh rạng rỡ. Một năm bùng nổ đang chờ đón em trai phía trước!" }
+    },
+    "hoàng văn tiến": {
+        luckyScore: 88,
+        wish: "Chúc Tiến năm mới vạn sự như ý, sức khỏe dồi dào, công việc thuận lợi, thăng tiến không ngừng. Hy vọng tình bạn của chúng ta luôn bền chặt.",
+        que: { t: "ĐẠI CÁT", d: "Vận trình ổn định, có lộc ăn uống và bạn bè hỗ trợ. Cứ kiên trì, thành quả sẽ đến sớm." }
+    },
+    "mai thị ngọc": {
+        luckyScore: 100,
+        wish: "Con chúc Mẹ yêu năm mới bình an, sức khỏe dồi dào và luôn tràn đầy niềm vui. Cảm ơn Mẹ đã luôn là điểm tựa vững chắc nhất cho con. Chúc Mẹ trẻ mãi không già!",
+        que: { t: "ĐẠI CÁT", d: "Gia đình êm ấm, phúc lộc đầy nhà. Mọi lo toan tan biến, chỉ còn lại sự an nhiên bên con cháu." }
+    },
+    "nguyễn chí công": {
+        luckyScore: 100,
+        wish: "Chúc Bố năm mới mạnh khỏe, vạn sự hanh thông, công việc suôn sẻ. Chúc Bố luôn giữ vững phong độ, là trụ cột vững chãi của gia đình mình.",
+        que: { t: "ĐẠI CÁT", d: "Vận trình vững vàng như bàn thạch. Tài lộc gõ cửa, uy tín tăng cao, vạn sự đều thành công rực rỡ." }
+    },
+    "nguyễn đình lịnh": {
+        luckyScore: 92,
+        wish: "Chúc ông bạn Lịnh năm mới 'phất' như diều gặp gió! Công việc thuận lợi, tình duyên phơi phới. Hy vọng anh em mình năm nay có nhiều kèo bùng nổ!",
+        que: { t: "THƯỢNG CÁT", d: "Bạn hữu tương trợ, cơ hội làm ăn đến bất ngờ. Chỉ cần quyết đoán là tiền tài rủng rỉnh đầy túi." }
+    },
+    "đoàn đức phúc": {
+        luckyScore: 95,
+        wish: "Em kính chúc Thầy năm mới an khang thịnh vượng, sức khỏe dẻo dai để tiếp tục sự nghiệp trồng người. Chúc Thầy và gia đình luôn hạnh phúc, viên mãn.",
+        que: { t: "THƯỢNG CÁT", d: "Học trò thành đạt, danh tiếng vang xa. Một năm rực rỡ với những thành tựu mới trong sự nghiệp giáo dục." }
+    },
+    "nguyễn thị linh đan": {
+        luckyScore: 100,
+        wish: "Chúc em gái Linh Đan năm mới học giỏi, ngày càng xinh xắn và đáng yêu. Mong mọi điều tốt đẹp nhất sẽ đến với em, chúc em đạt được kết quả cao trong các kỳ thi sắp tới nhé!",
+        que: { t: "ĐẠI CÁT", d: "Thông minh sáng suốt, thi cử đỗ đạt. Em là niềm tự hào của gia đình, cứ tự tin tỏa sáng theo cách của mình!" }
+    }
+};
+
+// Kho kết quả ngẫu nhiên cũ (dành cho những người không nằm trong danh sách trên)
+const WISHES_DEFAULT = [
+    "Chúc bạn năm mới vạn sự như ý, cung hỷ phát tài, sức khỏe dồi dào, gia đình hạnh phúc. Hy vọng mọi dự định và ước mơ của bạn trong năm nay đều trở thành hiện thực, công việc hanh thông, tiền bạc rủng rỉnh và luôn giữ vững niềm tin vượt qua mọi thử thách.",
+    "Năm mới sang chúc bạn sức khỏe dẻo dai, công việc thuận lợi, thăng tiến không ngừng. Chúc cho mỗi ngày của bạn đều tràn ngập niềm vui và tiếng cười bên những người thân yêu. Mong rằng vận may sẽ luôn mỉm cười với bạn, gặt hái thành công rực rỡ.",
+    "Chúc bạn một năm mới an khang thịnh vượng, mã đáo thành công, học vấn tinh thông, vạn điều tốt đẹp. Mong bạn luôn giữ được tâm thế lạc quan, yêu đời và lan tỏa năng lượng tích cực đến mọi người xung quanh."
+];
+
+const QUES_POOL = [
+    { 
+        t: "ĐẠI CÁT", 
+        // Biến d thành một mảng các câu chúc
+        d: [
+            "Mọi sự hanh thông, cầu tài đắc tài, cầu lộc đắc lộc. Đây là thời cơ vàng để bạn thực hiện những dự định lớn đã ấp ủ bấy lâu nay. Hãy tự tin tiến bước!",
+            "Vận thế như rồng bay lên, tiền tài rực rỡ, tình duyên viên mãn. Bạn sẽ gặp được quý nhân phù trợ trong mọi dự án quan trọng của năm nay.",
+            "Vạn sự như ý, tỷ sự như mơ. Những khó khăn cũ đã qua đi, mở ra một chương mới đầy huy hoàng và may mắn cho bạn và gia đình."
+        ],
+        weight: 20 
+    },
+    { 
+        t: "THƯỢNG CÁT", 
+        d: [
+            "Công danh sự nghiệp thăng tiến, có quý nhân phù trợ. Gia đình hòa thuận, êm ấm. Một năm viên mãn đang chờ đón bạn.",
+            "Tài lộc dồi dào, sức khỏe dẻo dai. Những cố gắng của bạn trong năm qua sẽ bắt đầu đơm hoa kết trái ngọt ngào trong năm nay."
+        ],
+        weight: 40 
+    },
+    { 
+        t: "TRUNG CÁT", 
+        d: [
+            "Mọi việc ở mức bình ổn, cần kiên trì hơn để đạt thành quả. Đừng quá nóng vội, vạn sự khởi đầu nan nhưng kết thúc sẽ có hậu.",
+            "Vận thế bình hòa, thích hợp để tích lũy kiến thức và rèn luyện bản thân. Chú ý giữ gìn sức khỏe, thành công sẽ đến vào cuối năm."
+        ],
+        weight: 60 
+    }
+];
+let currentUser = "";
+
+function animateNumber(id, target) {
+    let current = 0;
+    const element = document.getElementById(id);
+    const step = Math.ceil(target / 40);
+    const timer = setInterval(() => {
+        current += step;
+        if (current >= target) {
+            element.innerText = target;
+            clearInterval(timer);
+        } else { element.innerText = current; }
+    }, 30);
+}
+
+function openLixiModal() {
+    let score, wish;
+    const nameKey = currentUser.toLowerCase();
+    
+    if (DATABASE_RIENG[nameKey]) {
+        score = DATABASE_RIENG[nameKey].luckyScore;
+        wish = DATABASE_RIENG[nameKey].wish;
+    } else {
+        score = Math.floor(Math.random() * 50) + 40; // Random từ 40-90 cho người lạ
+        wish = WISHES_DEFAULT[Math.floor(Math.random() * WISHES_DEFAULT.length)];
+    }
+
+    document.getElementById('lixi-modal').classList.remove('hidden');
+    document.getElementById('lucky-wish').innerText = wish;
+    animateNumber('lucky-number', score);
+}
+
+function openQueModal() {
+    const modal = document.getElementById('que-modal');
+    const ani = document.getElementById('que-animation');
+    const res = document.getElementById('que-result-box');
+    const btn = document.getElementById('que-close-btn');
+    
+    modal.classList.remove('hidden');
+    ani.classList.remove('hidden');
+    ani.classList.add('shaking');
+    res.classList.add('hidden');
+    btn.classList.add('hidden');
+
+    setTimeout(() => {
+        ani.classList.remove('shaking');
+        ani.classList.add('hidden');
+        res.classList.remove('hidden');
+        btn.classList.remove('hidden');
+        
+        let pick;
+        const nameKey = currentUser.toLowerCase();
+
+        if (DATABASE_RIENG[nameKey]) {
+            pick = DATABASE_RIENG[nameKey].que;
+        } else {
+            pick = QUES_DEFAULT[Math.floor(Math.random() * QUES_DEFAULT.length)];
+        }
+        
+        document.getElementById('que-title').innerText = pick.t;
+        document.getElementById('que-desc').innerText = pick.d;
+    }, 2000);
+}
+
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('user-form');
+    if(form) {
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            currentUser = document.getElementById('user-name').value.trim();
+            document.getElementById('login-stage').classList.add('fade-out');
+            setTimeout(() => {
+                document.getElementById('login-stage').classList.add('hidden');
+                const fs = document.getElementById('feature-stage');
+                fs.classList.remove('hidden');
+                fs.classList.add('fade-in');
+            }, 600);
+        });
+    }
+});
+//# sourceURL=userscript.js
+</script>
+</body>
+</html>
